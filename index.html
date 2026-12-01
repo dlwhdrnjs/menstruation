@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>우리 주기 달력</title>
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="주기 달력">
+<style>
+:root{--bg:#fff6f3;--card:#fff;--fg:#33232a;--mute:#75606a;--line:#f3e1e3;--p:#d63d6b;--p2:#c0417f;--soft:#ffe9ee;--pp:#ffdbe4;--f:#d3f3e6;--ft:#0d5c43;--o:#12936a;--m:#f09a1a;--sun:#d3384f;--sat:#3567c9;--shadow:0 4px 16px #a63c5a14}
+@media(prefers-color-scheme:dark){:root{--bg:#181114;--card:#261b20;--fg:#fbeff2;--mute:#c9b2bb;--line:#41303a;--p:#d9466f;--p2:#a9437c;--soft:#3a222b;--pp:#5e2a3c;--f:#17493a;--ft:#c4f5e2;--o:#5fe0b4;--m:#ffbc4d;--sun:#ff8d9d;--sat:#8fb4ff;--shadow:none}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all}
+.app{max-width:440px;margin:auto;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 14px 0}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 4px 8px}
+h1{font-size:18px;margin:0;white-space:nowrap;font-weight:800}
+#sync{font-size:12px;color:var(--mute);text-align:right}
+.view{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow-y:auto;padding-bottom:8px}
+section{background:var(--card);border-radius:22px;padding:16px;box-shadow:var(--shadow)}
+button,input,textarea{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 14px}
+button{cursor:pointer;touch-action:manipulation;transition:transform .08s}button:active{transform:scale(.94)}
+:focus-visible{outline:3px solid var(--p);outline-offset:1px}
+button:disabled{opacity:.4;transform:none}
+button.main{background:var(--p);border-color:var(--p);color:#fff;font-weight:700}
+textarea{width:100%;resize:none;background:var(--bg)}input[type=number]{width:64px;text-align:center;font-weight:700;padding:10px 4px;appearance:textfield}
+input::-webkit-inner-spin-button{appearance:none}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between;flex-wrap:nowrap}
+.stack{display:flex;flex-direction:column;gap:12px}
+.step{display:flex;gap:6px}.step button{width:44px;padding:0;font-size:22px;background:var(--soft);border:0}
+.hero{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;padding:14px 18px}
+#summary{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center}
+#summary .label{font-size:13px;opacity:.95}
+#summary .big{font-size:36px;font-weight:850;line-height:1.15;letter-spacing:-.5px}
+#summary .date{font-size:15px;font-weight:700}
+#summary .sub{grid-column:1/-1;display:flex;gap:6px;margin-top:8px;font-size:13px;font-weight:600}
+#summary .sub span{background:#0000002b;border-radius:99px;padding:3px 10px;white-space:nowrap}
+#quick{background:#fff;color:#a8245a;border:0;font-weight:800;border-radius:99px;font-size:14px;white-space:nowrap}
+.hero:not([hidden])+#phase{margin-top:0}
+#phase{font-size:15px;font-weight:700;text-align:center;background:var(--soft);border-radius:99px;padding:9px 12px}
+.cal{flex:1;display:flex;flex-direction:column;min-height:300px;padding:10px 8px 8px}
+.cal .row button{border:0;background:none;padding:2px 18px;font-size:24px;line-height:1.3}
+.cal .row #month{font-size:18px;font-weight:800}
+#grid{flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:22px;grid-auto-rows:1fr;gap:3px;text-align:center;margin-top:4px;touch-action:pan-y}
+.h{color:var(--mute);font-size:12px;font-weight:700}
+#grid>:nth-child(7n+1){color:var(--sun)}#grid>:nth-child(7n){color:var(--sat)}
+#grid button{position:relative;padding:0;min-height:34px;border:2px solid transparent;background:none;border-radius:14px;font-size:17px;font-weight:600}
+#grid button.period{background:var(--p);color:#fff}
+#grid button.expect{background:var(--pp);color:var(--fg);border:2px dashed var(--p)}
+#grid button.fertile{background:var(--f);color:var(--ft)}
+#grid button.ovul{border:2.5px solid var(--o)}
+#grid button.today{border:3px solid var(--fg);font-weight:900}
+#grid .memo::after{content:"";position:absolute;bottom:2px;left:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:var(--m);box-shadow:0 0 0 1.5px var(--card)}
+.key{justify-content:center;gap:10px;margin:6px 0 0;font-size:12px;color:var(--mute)}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:5px;margin-right:4px;vertical-align:-2px;border:2px solid transparent}
+.key .k1::before{background:var(--p)}.key .k2::before{background:var(--pp);border:1.5px dashed var(--p)}.key .k3::before{background:var(--f)}.key .k4::before{border-color:var(--o)}.key .k5::before{width:8px;height:8px;border:0;border-radius:50%;background:var(--m);vertical-align:0}
+dl,dd{margin:0}
+#info{display:grid;grid-template-columns:auto 1fr;gap:8px 12px}#info dt{color:var(--mute)}#info dd{text-align:right;font-weight:800}
+ul{list-style:none;padding:0;margin:8px 0 0}li{border-bottom:1px solid var(--line)}li:last-child{border:0}
+li button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;background:none;padding:12px 2px;text-align:left}
+li b{display:block;font-size:17px}
+.tag{background:var(--soft);border-radius:99px;padding:4px 12px;font-size:13px;font-weight:700;white-space:nowrap}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+nav button{border:0;background:none;color:var(--mute);font-weight:700;border-radius:99px}
+nav button[aria-selected=true]{background:var(--p);color:#fff}
+dialog{width:100%;max-width:440px;max-height:90dvh;margin:auto auto 0;border:0;border-radius:28px 28px 0 0;background:var(--card);color:var(--fg);padding:0}
+dialog[open]{animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+dialog>div{padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+dialog::backdrop{background:#2a101a80}
+#dayTitle{font-size:20px}
+.wide{width:100%}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{border:0;background:var(--soft);border-radius:99px;font-size:14px;padding:7px 12px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom));width:min(340px,calc(100% - 32px));display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--fg);color:var(--bg);border-radius:16px;padding:8px 8px 8px 16px;font-weight:700}
+#toast button{border:0;background:var(--card);color:var(--fg)}
+small{color:var(--mute);font-size:13px}
+@media(max-height:620px){header{padding:4px}.hero{padding:8px 14px}#summary .big{font-size:26px}#summary .sub{margin-top:3px}#phase{padding:4px;font-size:13px}#grid button{min-height:29px}.cal{min-height:0;padding:4px 6px}.key{margin-top:2px}nav{padding-top:4px}nav button{padding:7px}.view{gap:6px}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1>🌙 우리 주기 달력</h1><span id="sync" role="status"></span></header>
+<main class="view" data-view="cal">
+  <section class="hero"><div id="summary"></div></section>
+  <div id="phase"></div>
+  <section class="cal">
+    <div class="row between"><button id="prev" aria-label="이전 달">‹</button><button id="month" title="오늘로 이동"></button><button id="next" aria-label="다음 달">›</button></div>
+    <div id="grid"></div>
+    <p class="row key"><span class="k1">생리</span><span class="k2">예상</span><span class="k3">가임기</span><span class="k4">배란일</span><span class="k5">메모</span></p>
+  </section>
+</main>
+<main class="view" data-view="log" hidden>
+  <section><dl id="info"></dl></section>
+  <section><strong>이전 기록</strong><ul id="list"></ul></section>
+</main>
+<main class="view" data-view="set" hidden>
+  <section class="stack">
+    <strong>주기 설정</strong>
+    <div class="row between">내 생리 주기(일)<span class="step"><button data-step="-1" data-for="cycle" aria-label="하루 줄이기">−</button><input type="number" inputmode="numeric" id="cycle" min="15" max="60" placeholder="자동"><button data-step="1" data-for="cycle" aria-label="하루 늘리기">+</button></span></div>
+    <div class="row between">기본 생리 기간(일)<span class="step"><button data-step="-1" data-for="len" aria-label="하루 줄이기">−</button><input type="number" inputmode="numeric" id="len" min="1" max="14"><button data-step="1" data-for="len" aria-label="하루 늘리기">+</button></span></div>
+    <small>주기를 비워두면 최근 기록으로 자동 예측해요.</small>
+  </section>
+  <section class="stack">
+    <strong>자동 동기화</strong>
+    <button class="main" id="share">초대 링크 복사</button>
+    <input id="link" readonly hidden>
+  </section>
+  <small>예측값은 추정치예요. 피임이나 진단 용도로 쓰면 안 돼요.</small>
+</main>
+<nav><button data-tab="cal" aria-selected="true">📅 달력</button><button data-tab="log" aria-selected="false">📖 기록</button><button data-tab="set" aria-selected="false">⚙️ 설정</button></nav>
+</div>
+<div id="toast" role="status" hidden><span id="toastText"></span><button id="undo">되돌리기</button></div>
+<dialog id="sheet" aria-labelledby="dayTitle">
+  <div class="stack">
+    <div class="row between"><strong id="dayTitle"></strong><button id="close">닫기</button></div>
+    <button class="main wide" id="start">🩸 이날 생리 시작</button>
+    <div id="rec" class="stack">
+      <div class="row between"><span>이번 생리 기간(일)<br><small id="recFrom"></small></span><span class="step"><button data-step="-1" data-for="recLen" aria-label="하루 줄이기">−</button><input type="number" inputmode="numeric" id="recLen" min="1" max="14"><button data-step="1" data-for="recLen" aria-label="하루 늘리기">+</button></span></div>
+      <button id="del">이 시작 기록 삭제</button>
+    </div>
+    <div class="chips" aria-label="빠른 메모"><button>🍫 단 거 땡김</button><button>🍜 식욕 폭발</button><button>😣 생리통</button><button>😴 피곤</button><button>🥺 예민</button><button>😊 좋음</button></div>
+    <textarea id="memo" rows="3" maxlength="500" placeholder="이날 메모 (컨디션, 먹고 싶은 것 등)"></textarea>
+    <button class="main wide" id="saveMemo">저장하고 닫기</button>
+  </div>
+</dialog>
+<script src="config.js"></script>
+<script type="module">
+// Firebase 설정은 config.js 에 넣습니다.
+const FIREBASE_CONFIG = window.FIREBASE_CONFIG || null;
+const SDK = 'https://www.gstatic.com/firebasejs/13.2.0/';
+
+// ---------- 데이터 ----------
+// items[key] = {v, t}  key: p:날짜(생리 시작) / m:날짜(메모) / cfg. v=null 은 삭제 표시
+const toDay=s=>Math.round(Date.parse(s+'T00:00:00Z')/864e5);
+const toStr=d=>new Date(d*864e5).toISOString().slice(0,10);
+const int=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi?v:null;
+function validValue(k,v){
+  if(v===null)return null;
+  if(k==='cfg')return{cycle:int(v.cycle,15,60),len:int(v.len,1,14)||5};
+  if(k[0]==='p')return{len:int(v.len,1,14)||5};
+  return typeof v==='string'?v.slice(0,500):null;
+}
+function clean(o){
+  const out={};
+  for(const[k,e]of Object.entries(o||{})){
+    const d=k.slice(2);
+    const okKey=k==='cfg'||(/^[pm]:\d{4}-\d\d-\d\d$/.test(k)&&!isNaN(toDay(d))&&toStr(toDay(d))===d);
+    if(!okKey||!e||!Number.isFinite(e.t)||(e.v!==null&&typeof e.v!==(k[0]==='m'?'string':'object')))continue;
+    out[k]={v:validValue(k,e.v),t:e.t};
+  }
+  return out;
+}
+// 항목별로 나중에 고친 쪽이 이김
+function merge(a,b){
+  const out={...a};
+  for(const[k,e]of Object.entries(b)){
+    const c=out[k];
+    if(!c||e.t>c.t||(e.t===c.t&&JSON.stringify(e.v)>JSON.stringify(c.v)))out[k]=e;
+  }
+  return out;
+}
+const canon=o=>JSON.stringify(Object.keys(o).sort().map(k=>[k,o[k].t,o[k].v]));
+const cfgOf=items=>items.cfg?.v||{cycle:null,len:5};
+const periodsOf=items=>Object.keys(items).filter(k=>k[0]==='p'&&items[k].v).sort()
+  .map(k=>({date:k.slice(2),day:toDay(k.slice(2)),...items[k].v}));
+
+// ---------- 예측 ----------
+function predict(items){
+  const ps=periodsOf(items),cfg=cfgOf(items);
+  if(!ps.length)return null;
+  const gaps=ps.slice(1).map((x,i)=>x.day-ps[i].day).filter(g=>g>=15&&g<=60).slice(-6);
+  // 최근 기록일수록 크게 반영하는 가중 평균
+  const avg=gaps.length?Math.round(gaps.reduce((s,g,i)=>s+g*(i+1),0)/(gaps.length*(gaps.length+1)/2)):28;
+  const base=cfg.cycle||avg,last=ps[ps.length-1];
+  const source=cfg.cycle?'직접 입력':gaps.length?`최근 ${gaps.length}회 기록`:'기본값';
+  const cycles=Array.from({length:12},(_,k)=>{
+    const next=last.day+base*(k+1),ov=next-14;
+    return{next,ov,from:ov-5,to:ov+1};
+  });
+  const range=!cfg.cycle&&gaps.length>1&&Math.min(...gaps)!==Math.max(...gaps)
+    ?[last.day+Math.min(...gaps),last.day+Math.max(...gaps)]:null;
+  return{ps,len:cfg.len,base,source,next:cycles[0].next,range,cycles};
+}
+function mark(items,p,day){
+  if(!p)return[];
+  if(p.ps.some(x=>day>=x.day&&day<x.day+x.len))return['period'];
+  const out=[];
+  if(p.cycles.some(c=>day>=c.next&&day<c.next+p.len))out.push('expect');
+  else if(p.cycles.some(c=>day>=c.from&&day<=c.to))out.push('fertile');
+  if(p.cycles.some(c=>day===c.ov))out.push('ovul');
+  return out;
+}
+const MENTS={
+  period:['🍔 식욕 폭발 주간! 먹고 싶은 거 물어봐 주기','🍫 생리 중이에요. 맛있는 거 먹고 따뜻하게 쉬기','🍜 오늘 메뉴 선택권은 무조건 양보'],
+  pms:['🍰 PMS 기간! 단 거 미리 챙겨두기','🍩 단 게 당길 때예요. 디저트 사 갈 타이밍','🧋 예민할 수 있어요. 달달한 거랑 다정한 말 준비'],
+  due:['📅 예정일 즈음이에요. 시작하면 기록해 주세요'],
+  fertile:['🌱 가임기예요'],
+  normal:['☀️ 평온한 날이에요'],
+  none:['생리 시작일을 기록하면 알려드릴게요']
+};
+function phase(items,p,today){
+  if(!p)return'none';
+  if(mark(items,p,today)[0]==='period')return'period';
+  const left=p.next-today;
+  if(left>=1&&left<=7)return'pms';
+  if(left<=0)return'due';
+  return mark(items,p,today).some(c=>c==='fertile'||c==='ovul')?'fertile':'normal';
+}
+
+// ---------- 저장 & 동기화 ----------
+const $=id=>document.getElementById(id);
+const get=k=>{try{return localStorage.getItem(k)}catch{return null}};
+const put=(k,v)=>{try{localStorage.setItem(k,v);return true}catch{return false}};
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const hashSecret=()=>location.hash.match(/^#s=([A-Za-z0-9_-]{43})$/)?.[1];
+let secret=hashSecret()||get('secret');
+const storeKey=()=>secret?'items:'+secret:'items';
+function loadLocal(){
+  const read=k=>{try{return clean(JSON.parse(get(k)))}catch{return{}}};
+  let it=read(storeKey());
+  // 링크 연결 전에 이 기기에서 적은 기록은 한 번만 합친다
+  if(secret&&get('items')){it=merge(it,read('items'));if(put(storeKey(),JSON.stringify(it)))localStorage.removeItem('items')}
+  // 이전 버전 기록 가져오기
+  try{
+    const old=JSON.parse(get('cycle'));
+    if(old){for(const d of old.s)it=merge(it,clean({['p:'+d]:{v:{len:old.l},t:1}}));
+      if(put(storeKey(),JSON.stringify(it)))localStorage.removeItem('cycle')}
+  }catch{}
+  return it;
+}
+if(secret)put('secret',secret);
+let items=loadLocal(),push=()=>{};
+const status=t=>$('sync').textContent=t;
+
+async function startSync(){
+  if(!FIREBASE_CONFIG){status('Firebase 설정 전이라 이 기기에만 저장돼요.');return}
+  if(!secret){status('초대 링크를 만들면 동기화가 시작돼요.');return}
+  status('연결 중…');
+  const room=secret;
+  try{
+    const[A,U,F]=await Promise.all(['app','auth','firestore'].map(n=>import(SDK+'firebase-'+n+'.js')));
+    const app=A.initializeApp(FIREBASE_CONFIG);
+    await U.signInAnonymously(U.getAuth(app));
+    const enc=new TextEncoder();
+    const sha=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s)));
+    const id=[...await sha('id:'+room)].map(x=>x.toString(16).padStart(2,'0')).join('');
+    const key=await crypto.subtle.importKey('raw',await sha('key:'+room),'AES-GCM',false,['encrypt','decrypt']);
+    const seal=async o=>{const iv=crypto.getRandomValues(new Uint8Array(12));
+      return{iv:b64(iv),data:b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(o)))))}};
+    const open=async d=>clean(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(d.iv)},key,unb64(d.data)))));
+    const db=F.getFirestore(app),ref=F.doc(db,'couples',id);
+    const absorb=remote=>{const m=merge(items,remote);if(canon(m)!==canon(items)){items=m;persist();render()}};
+    let queue=Promise.resolve();
+    push=()=>queue=queue.then(async()=>{
+      status('동기화 중…');
+      const result=await F.runTransaction(db,async tx=>{
+        const snap=await tx.get(ref),remote=snap.exists()?await open(snap.data()):{};
+        const m=merge(remote,items);
+        if(!snap.exists()||canon(m)!==canon(remote))tx.set(ref,await seal(m));
+        return m;
+      });
+      absorb(result);status('동기화됨 ✓');
+    }).catch(e=>{console.error(e);status('동기화 실패. 기록은 이 기기에 있고, 다시 연결되면 보낼게요.')});
+    F.onSnapshot(ref,async snap=>{
+      if(!snap.exists()){push();return}
+      try{
+        const remote=await open(snap.data());absorb(remote);
+        if(canon(items)!==canon(remote))push();else status('동기화됨 ✓');
+      }catch(e){console.error(e);status('받은 데이터를 읽지 못했어요.')}
+    },e=>{console.error(e);status('연결 실패: Firebase 설정과 보안 규칙을 확인하세요.')});
+    addEventListener('online',()=>push());
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)push()});
+    push();
+  }catch(e){console.error(e);status('연결 실패. 인터넷과 Firebase 설정을 확인한 뒤 새로고침하세요.')}
+}
+function persist(){if(!put(storeKey(),JSON.stringify(items)))status('이 브라우저에는 저장할 수 없어요.')}
+function set(k,v){
+  items={...items,[k]:{v,t:Math.max(Date.now(),(items[k]?.t||0)+1)}};
+  persist();render();push();
+}
+
+// ---------- 화면 ----------
+const nowDay=()=>{const n=new Date();return Math.round(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5)};
+let sel=nowDay(),y=new Date().getFullYear(),mo=new Date().getMonth(),dirty=false;
+const fmt=d=>{const t=new Date(d*864e5);return`${t.getUTCMonth()+1}월 ${t.getUTCDate()}일 (${'일월화수목금토'[t.getUTCDay()]})`};
+const dd=n=>n===0?'오늘':n>0?`${n}일 남음`:`${-n}일 지남`;
+const el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
+const fill=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v??''};
+// 선택한 날짜 이전 14일 안의 시작 기록
+const startBefore=(p,d)=>p?.ps.filter(x=>x.day<=d&&d-x.day<14).pop();
+function render(){
+  const today=nowDay(),p=predict(items),cfg=cfgOf(items);
+  const list=MENTS[phase(items,p,today)];
+  $('phase').textContent=list[today%list.length];
+  const sum=$('summary'),info=$('info');sum.textContent='';info.textContent='';
+  if(p){
+    const f=p.cycles.find(c=>c.to>=today),left=p.next-today;
+    const cur=p.ps.filter(x=>today>=x.day&&today<x.day+x.len).pop();
+    const main=el('div','');
+    main.append(el('div',cur?'생리 중':left>=0?'다음 생리까지':'예정일이 지났어요','label'),
+      el('div',cur?`${today-cur.day+1}일째`:left>0?`D-${left}`:left?`D+${-left}`:'D-DAY','big'),
+      el('div',`다음 예정 ${fmt(p.next)}`,'date'));
+    const sub=el('div','','sub'),short=d=>{const t=new Date(d*864e5);return`${t.getUTCMonth()+1}/${t.getUTCDate()}`};
+    if(f)sub.append(el('span',`🌱 가임기 ${short(f.from)}~${short(f.to)}`),el('span',`배란 ${short(f.ov)}`));
+    else sub.append(el('span','새 기록이 필요해요'));
+    const side=el('div','');
+    if(!cur){const q=el('button','오늘 시작');q.id='quick';q.onclick=()=>change('p:'+toStr(today),{len:cfgOf(items).len},'오늘 생리 시작을 기록했어요');side.append(q)}
+    sum.append(main,side,sub);
+    const rows=[['적용 주기',`${p.base}일 (${p.source})`]];
+    if(p.range)rows.push(['다음 생리 가능 범위',`${short(p.range[0])}~${short(p.range[1])}`]);
+    for(const[k,v]of rows)info.append(el('dt',k),el('dd',v));
+  }
+  sum.parentElement.hidden=!p;
+  info.parentElement.hidden=!p;
+  $('month').textContent=`${y}년 ${mo+1}월`;
+  const g=$('grid');g.textContent='';
+  for(const w of'일월화수목금토')g.append(el('div',w,'h'));
+  const first=Date.UTC(y,mo,1)/864e5,n=new Date(Date.UTC(y,mo+1,0)).getUTCDate();
+  for(let i=0;i<new Date(first*864e5).getUTCDay();i++)g.append(el('div',''));
+  for(let i=0;i<n;i++){
+    const d=first+i,c=mark(items,p,d);
+    if(d===today)c.push('today');if(items['m:'+toStr(d)]?.v)c.push('memo');
+    const b=el('button',i+1,c.join(' '));b.dataset.date=toStr(d);
+    b.onclick=()=>openDay(d);
+    g.append(b);
+  }
+  const date=toStr(sel),rec=items['p:'+date]?.v,prior=startBefore(p,sel);
+  $('dayTitle').textContent=fmt(sel);
+  // 시작 버튼은 모든 날짜에 보이고, 미래 날짜와 이미 기록한 날만 비활성화
+  $('start').disabled=!!rec||sel>today;
+  $('start').textContent=rec?'✓ 생리 시작일로 기록됨':sel>today?'아직 오지 않은 날이에요':'🩸 이날 생리 시작';
+  $('rec').hidden=!prior;
+  $('del').hidden=!rec;
+  if(prior){$('recFrom').textContent=`${fmt(prior.day)} 시작`;fill('recLen',prior.len)}
+  if(!dirty)$('memo').value=items['m:'+date]?.v||'';
+  fill('cycle',cfg.cycle);fill('len',cfg.len);
+  const ul=$('list');ul.textContent='';
+  const ps=p?.ps||[];
+  if(!ps.length)ul.append(el('li','아직 기록이 없어요'));
+  for(let i=ps.length-1;i>=0;i--){
+    const x=ps[i],li=el('li',''),b=el('button',''),text=el('span','');
+    text.append(el('b',fmt(x.day)),el('small',`${x.date.slice(0,4)}년 · ${x.len}일간`));
+    b.append(text,el('span',ps[i+1]?`주기 ${ps[i+1].day-x.day}일`:'진행 중','tag'));
+    li.append(b);
+    b.onclick=()=>openDay(x.day);
+    ul.append(li);
+  }
+}
+function flushMemo(){
+  if(!dirty)return;
+  dirty=false;
+  set('m:'+toStr(sel),$('memo').value.trim()||null);
+}
+function openDay(d){
+  flushMemo();sel=d;$('toast').hidden=true;document.activeElement.blur();render();
+  $('sheet').showModal();$('close').focus();
+}
+$('close').onclick=()=>$('sheet').close();
+$('sheet').onclick=e=>{if(e.target===$('sheet'))$('sheet').close()};
+$('sheet').onclose=flushMemo;
+for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>{
+  for(const o of document.querySelectorAll('[data-tab]'))o.setAttribute('aria-selected',o===b);
+  for(const v of document.querySelectorAll('[data-view]'))v.hidden=v.dataset.view!==b.dataset.tab;
+};
+$('memo').oninput=()=>{dirty=true};
+$('memo').onchange=flushMemo;
+$('saveMemo').onclick=()=>$('sheet').close();
+for(const b of document.querySelectorAll('.chips button'))b.onclick=()=>{
+  const m=$('memo');if(m.value.includes(b.textContent))return;
+  m.value=(m.value?m.value+'\n':'')+b.textContent;dirty=true;m.scrollTop=m.scrollHeight;
+};
+$('start').onclick=()=>set('p:'+toStr(sel),{len:cfgOf(items).len});
+$('del').onclick=()=>{const k='p:'+toStr(sel);$('sheet').close();change(k,null,'시작 기록을 삭제했어요')};
+let timer;
+function change(k,v,text){
+  const before=items[k]?.v??null;
+  set(k,v);$('toastText').textContent=text;$('toast').hidden=false;
+  clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,6000);
+  $('undo').onclick=()=>{set(k,before);$('toast').hidden=true};
+}
+for(const b of document.querySelectorAll('[data-step]'))b.onclick=()=>{
+  const i=$(b.dataset.for);
+  // 주기가 '자동'일 때 누르면 현재 예측 주기에서 시작
+  const base=i.value===''?(predict(items)?.base??28):Number(i.value);
+  i.value=Math.min(+i.max,Math.max(+i.min,base+Number(b.dataset.step)));
+  i.onchange();
+};
+const num=(id,lo,hi)=>$(id).value===''?null:int(Number($(id).value),lo,hi);
+$('recLen').onchange=()=>{
+  const x=startBefore(predict(items),sel);if(!x)return;
+  const v={len:num('recLen',1,14)||x.len};
+  document.activeElement.blur();set('p:'+x.date,v);
+};
+$('cycle').onchange=$('len').onchange=()=>{
+  const v={cycle:num('cycle',15,60),len:num('len',1,14)||5};
+  document.activeElement.blur();set('cfg',v);
+};
+$('prev').onclick=()=>{if(--mo<0){mo=11;y--}render()};
+$('next').onclick=()=>{if(++mo>11){mo=0;y++}render()};
+$('month').onclick=()=>{const n=new Date();y=n.getFullYear();mo=n.getMonth();render()};
+let touch;
+$('grid').ontouchstart=e=>touch=[e.touches[0].clientX,e.touches[0].clientY];
+$('grid').ontouchend=e=>{
+  if(!touch)return;
+  const dx=e.changedTouches[0].clientX-touch[0],dy=e.changedTouches[0].clientY-touch[1];touch=null;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){e.preventDefault();$(dx<0?'next':'prev').click()}
+};
+$('share').onclick=async()=>{
+  if(!FIREBASE_CONFIG){status('먼저 Firebase 설정을 넣어야 해요.');return}
+  const fresh=!secret;
+  if(fresh){
+    secret=b64(crypto.getRandomValues(new Uint8Array(32))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+    put('secret',secret);persist();localStorage.removeItem('items');
+  }
+  history.replaceState(null,'','#s='+secret);
+  const url=location.href;$('link').value=url;$('link').hidden=false;
+  if(fresh)startSync();
+  try{await navigator.clipboard.writeText(url);status('초대 링크를 복사했어요. 상대에게만 보내세요.')}
+  catch{$('link').select();status('위 링크를 직접 복사해 주세요.')}
+};
+addEventListener('hashchange',()=>{if(hashSecret()&&hashSecret()!==secret)location.reload()});
+if(secret&&!hashSecret())history.replaceState(null,'','#s='+secret);
+render();startSync();
+</script>
+</body>
+</html>
