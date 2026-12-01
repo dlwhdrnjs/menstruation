@@ -180,7 +180,7 @@ function predict(items){
   const source=cfg.cycle?'직접 입력':gaps.length?`최근 ${gaps.length}회 기록`:'기본값';
   const cycles=Array.from({length:12},(_,k)=>{
     const next=last.day+base*(k+1),ov=next-14;
-    return{next,ov,from:ov-5,to:ov+1};
+    return{next,ov,from:ov-5,to:ov+2};
   });
   const range=!cfg.cycle&&gaps.length>1&&Math.min(...gaps)!==Math.max(...gaps)
     ?[last.day+Math.min(...gaps),last.day+Math.max(...gaps)]:null;
